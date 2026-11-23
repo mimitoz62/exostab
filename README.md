@@ -1,4 +1,4 @@
-Stability indicators for 1083 multi-planet systems of the NASA Exoplanet Archive (Planetary Systems Composite Parameters, downloaded 2026-11-16), computed 2026-11-16 with exostab 1.1.2.dev0.
+Stability indicators for 1083 multi-planet systems of the NASA Exoplanet Archive (Planetary Systems Composite Parameters, downloaded 2026-11-23), computed 2026-11-23 with exostab 1.1.2.dev0.
 
 Settings: 10,000 orbits of the innermost planet, 10 Monte Carlo draws, seed 0, at most 300 s per system.
 
