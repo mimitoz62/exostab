@@ -781,3 +781,21 @@ Hill radius), time step (P/50) and grid, and is no longer claimed as reproduced 
   `Realization.semi_major_axes` then always grow outwards, so "the larger semi-major axis" holds for the values the page
   shows. Entered axes closer than about m / 3M★ can come out in the other order; such pairs fail the Hill test either
   way.
+
+## D36 — The nightly validation re-runs jobs that no runner took (2026-12-20)
+
+- **What failed.** Of the 60 scheduled runs of `nightly.yml` from 2026-10-21 to 2026-12-20, 5 failed, all on code
+  that also passed the night before and after. In 4 (2026-12-01, -07, -09 and -13) the job "slow suite /
+  macos-latest" was cancelled after 15 minutes with no steps and no runner; GitHub's annotations say "The job was not
+  acquired by Runner of type hosted even after multiple attempts" and "Due to capacity constraints, jobs targeting
+  macOS arm64 runners may experience longer queue times". In the fifth (2026-11-10) the archive answered 503 to
+  every one of `fetch_rows`'s three attempts, and "Browser paths" failed the same day. Both are outside exostab;
+  the archive job is meant to say when the archive is down and is left as it is.
+- **What is done.** `nightly-retry.yml` runs when a nightly run fails and calls `scripts/rerun_unstarted_jobs.py`,
+  which re-runs the failed jobs only if every job that did not succeed was cancelled with no steps and no runner,
+  and only for the first attempt. A test that failed stays red, and so does a shortage that lasts into the second
+  attempt. The macOS job is not dropped or made optional: the slow suite has shown platform differences before
+  (docs/validation.md).
+- **What it does not do.** GitHub still mails about the failed first attempt. `workflow_run` uses the workflow file
+  of the default branch, so the workflow cannot run before it is merged; the script was tried with `--dry-run` on
+  the five failed runs (it would re-run the four macOS ones and not the archive one) and on a green run.

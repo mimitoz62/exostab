@@ -22,6 +22,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The nightly validation re-runs, once, a job that GitHub cancelled because no hosted runner took it (macOS, 4 of the
+  60 runs up to 20 December), so such a run no longer stays red without a test having run. A failed test is never
+  re-run.
 - typer 0.29 (November 2026) is not used yet (`typer<0.29`): with it, `--orbits nan` was refused with
   "Input should be greater than or equal to 10" instead of "must be a finite number", and the help changed.
 - Windows: output that goes to a file or another program (`exostab check "TRAPPIST-1" > card.txt`) is written in UTF-8,

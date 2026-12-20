@@ -963,3 +963,69 @@ def test_spock_env_script_leaves_other_folders_alone(tmp_path: Path) -> None:
     r = run_spock_env(tmp_path, target)
     assert r.returncode == 1 and "is not a virtual environment" in r.stderr
     assert (target / "keep.txt").exists() and not (tmp_path / "uv.log").exists()
+
+
+# The shape of the jobs API for the nightly run of 2026-12-13, whose macOS job no runner took.
+_UNACQUIRED = {"name": "slow suite / macos-latest", "conclusion": "cancelled", "steps": [], "runner_name": ""}
+_PASSED = {
+    "name": "slow suite / ubuntu-latest",
+    "conclusion": "success",
+    "steps": [{}],
+    "runner_name": "GitHub Actions 1",
+}
+_FAILED = {
+    "name": "live archive query",
+    "conclusion": "failure",
+    "steps": [{}],
+    "runner_name": "GitHub Actions 2",
+}
+
+
+def test_rerun_only_jobs_that_no_runner_took() -> None:
+    rerun = load("rerun_unstarted_jobs")
+    assert rerun.jobs_to_rerun([_PASSED, _UNACQUIRED]) == ["slow suite / macos-latest"]
+    assert rerun.jobs_to_rerun([_PASSED]) == []
+    # A job that ran and failed stays red: re-running the run would also re-run it until it passed.
+    assert rerun.jobs_to_rerun([_UNACQUIRED, _FAILED]) == []
+    assert rerun.jobs_to_rerun([_FAILED]) == []
+    # Cancelled after it started (a timeout or a person): it ran, so it is not re-run.
+    assert rerun.jobs_to_rerun([{**_UNACQUIRED, "steps": [{}], "runner_name": "GitHub Actions 3"}]) == []
+    assert rerun.jobs_to_rerun([{**_UNACQUIRED, "conclusion": "timed_out"}]) == []
+
+
+@pytest.mark.parametrize(
+    ("attempt", "jobs", "posted"),
+    [
+        (1, [_PASSED, _UNACQUIRED], True),
+        (2, [_PASSED, _UNACQUIRED], False),
+        (1, [_UNACQUIRED, _FAILED], False),
+    ],
+)
+def test_rerun_script_posts_once_and_only_for_a_first_attempt(
+    attempt: int, jobs: list[dict[str, Any]], posted: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rerun = load("rerun_unstarted_jobs")
+    calls: list[tuple[str, str]] = []
+
+    def request(method: str, url: str, token: str) -> Any:
+        assert token == "t"
+        calls.append((method, url))
+        if url.endswith("/actions/runs/7"):
+            return {"run_attempt": attempt}
+        if "/jobs?" in url:
+            assert "filter=latest" in url
+            return {"jobs": jobs}
+        return None
+
+    monkeypatch.setattr(rerun, "_request", request)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setenv("GH_TOKEN", "t")
+    assert rerun.main(["o/r", "7"]) == 0
+    post = ("POST", "https://api.github.com/repos/o/r/actions/runs/7/rerun-failed-jobs")
+    assert (post in calls) is posted and [c[0] for c in calls].count("POST") == int(posted)
+    calls.clear()
+    assert rerun.main(["o/r", "7", "--dry-run"]) == 0
+    assert [c[0] for c in calls].count("POST") == 0
+    assert rerun.main(["o/r"]) == 2 and rerun.main(["o/r", "x"]) == 2
+    monkeypatch.delenv("GH_TOKEN")
+    assert rerun.main(["o/r", "7"]) == 2
