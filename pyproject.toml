@@ -35,7 +35,9 @@ dependencies = [
     "astropy>=5.3",
     "astroquery>=0.4.7",
     "pydantic>=2.11,<3",  # older pydantic writes a different JSON schema than the shipped report.schema.json
-    "typer>=0.16",  # older typer fails on `str | None` options or with click >= 8.2 (tested 2026-10-03)
+    # older typer fails on `str | None` options or with click >= 8.2 (tested 2026-10-03); 0.29 rewrote option
+    # parsing and changes error messages and help (DECISIONS.md, D25, amended 2026-12-20)
+    "typer>=0.16,<0.29",
     "rich>=13.0",
     "matplotlib>=3.7",
     "platformdirs>=3.0",

@@ -603,6 +603,17 @@ astroquery 0.4.7, rebound 5.2.0, matplotlib 3.7.0, rich 13.0.0, platformdirs 3.0
 also builds the wheel without isolation using hatchling 1.27.0. That job resolves transitive dependencies to their
 newest versions, so old transitive versions are covered only by the click spot checks above.
 
+Amended 2026-12-20: **typer < 0.29.** typer 0.29 (on PyPI since 2026-11-09; 0.29.5 measured) carries its own copy of
+click and checks `min=` before an option's callback. `--orbits nan` and `--max-seconds nan` are still refused, but
+with "Input should be greater than or equal to 10" instead of "must be a finite number, got nan", which
+`test_non_finite_options_are_refused` asks for. Its help and `typer utils docs` also changed (`<path>` became
+`<Path>`, `<float float>...` became `<float,float>...`, arguments show `<str>`), so `docs/cli.md` no longer matched
+the generated page. Measured with typer 0.28.0 and 0.29.5 on Python 3.13: 4 failures of the fast suite and a different
+CLI reference with 0.29.5, none with 0.28.0. The last CI run on `main` (2026-11-07) had 0.28.0, and the nightly runs
+only the slow suite, so neither showed it. Two ways to keep the message were tried on 0.16, 0.28 and 0.29: a `parser=`
+drops the `min=` check on every version, and 0.29 no longer accepts `click_type=`. The upper bound stays until
+exostab's options are ported to 0.29.
+
 ## D26 — Version 1.0.0 and what a release must pass (2026-10-03; amended 2026-10-04)
 
 The first public release is 1.0.0 (Mehmet's choice: it covers the three milestones of the brief). `CITATION.cff`

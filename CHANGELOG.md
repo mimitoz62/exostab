@@ -22,6 +22,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- typer 0.29 (November 2026) is not used yet (`typer<0.29`): with it, `--orbits nan` was refused with
+  "Input should be greater than or equal to 10" instead of "must be a finite number", and the help changed.
 - Windows: output that goes to a file or another program (`exostab check "TRAPPIST-1" > card.txt`) is written in UTF-8,
   so ☉ and ⊕ no longer become `?`. Windows PowerShell 5.1 needs `[Console]::OutputEncoding = [Text.Encoding]::UTF8`
   first (FAQ).
