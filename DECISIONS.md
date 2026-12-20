@@ -603,6 +603,17 @@ astroquery 0.4.7, rebound 5.2.0, matplotlib 3.7.0, rich 13.0.0, platformdirs 3.0
 also builds the wheel without isolation using hatchling 1.27.0. That job resolves transitive dependencies to their
 newest versions, so old transitive versions are covered only by the click spot checks above.
 
+Amended 2026-12-20: **typer < 0.29.** typer 0.29 (on PyPI since 2026-11-09; 0.29.5 measured) carries its own copy of
+click and checks `min=` before an option's callback. `--orbits nan` and `--max-seconds nan` are still refused, but
+with "Input should be greater than or equal to 10" instead of "must be a finite number, got nan", which
+`test_non_finite_options_are_refused` asks for. Its help and `typer utils docs` also changed (`<path>` became
+`<Path>`, `<float float>...` became `<float,float>...`, arguments show `<str>`), so `docs/cli.md` no longer matched
+the generated page. Measured with typer 0.28.0 and 0.29.5 on Python 3.13: 4 failures of the fast suite and a different
+CLI reference with 0.29.5, none with 0.28.0. The last CI run on `main` (2026-11-07) had 0.28.0, and the nightly runs
+only the slow suite, so neither showed it. Two ways to keep the message were tried on 0.16, 0.28 and 0.29: a `parser=`
+drops the `min=` check on every version, and 0.29 no longer accepts `click_type=`. The upper bound stays until
+exostab's options are ported to 0.29.
+
 ## D26 — Version 1.0.0 and what a release must pass (2026-10-03; amended 2026-10-04)
 
 The first public release is 1.0.0 (Mehmet's choice: it covers the three milestones of the brief). `CITATION.cff`
@@ -770,3 +781,21 @@ Hill radius), time step (P/50) and grid, and is no longer claimed as reproduced 
   `Realization.semi_major_axes` then always grow outwards, so "the larger semi-major axis" holds for the values the page
   shows. Entered axes closer than about m / 3M★ can come out in the other order; such pairs fail the Hill test either
   way.
+
+## D36 — The nightly validation re-runs jobs that no runner took (2026-12-20)
+
+- **What failed.** Of the 60 scheduled runs of `nightly.yml` from 2026-10-21 to 2026-12-20, 5 failed, all on code
+  that also passed the night before and after. In 4 (2026-12-01, -07, -09 and -13) the job "slow suite /
+  macos-latest" was cancelled after 15 minutes with no steps and no runner; GitHub's annotations say "The job was not
+  acquired by Runner of type hosted even after multiple attempts" and "Due to capacity constraints, jobs targeting
+  macOS arm64 runners may experience longer queue times". In the fifth (2026-11-10) the archive answered 503 to
+  every one of `fetch_rows`'s three attempts, and "Browser paths" failed the same day. Both are outside exostab;
+  the archive job is meant to say when the archive is down and is left as it is.
+- **What is done.** `nightly-retry.yml` runs when a nightly run fails and calls `scripts/rerun_unstarted_jobs.py`,
+  which re-runs the failed jobs only if every job that did not succeed was cancelled with no steps and no runner,
+  and only for the first attempt. A test that failed stays red, and so does a shortage that lasts into the second
+  attempt. The macOS job is not dropped or made optional: the slow suite has shown platform differences before
+  (docs/validation.md).
+- **What it does not do.** GitHub still mails about the failed first attempt. `workflow_run` uses the workflow file
+  of the default branch, so the workflow cannot run before it is merged; the script was tried with `--dry-run` on
+  the five failed runs (it would re-run the four macOS ones and not the archive one) and on a green run.

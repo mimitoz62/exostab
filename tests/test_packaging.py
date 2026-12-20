@@ -242,3 +242,21 @@ def test_indexnow_follows_a_dispatched_deployment_in_a_job_of_its_own() -> None:
     run = job["steps"][-1]["run"]
     assert "--output sitemap.xml https://mimitoz62.github.io/exostab/sitemap.xml" in run
     assert "python3 scripts/indexnow.py sitemap.xml" in run
+
+
+@pytest.mark.skipif(not WORKFLOWS.is_dir(), reason="workflows are not in the sdist")
+def test_nightly_retry_follows_the_nightly_once() -> None:
+    # workflow_run finds the nightly by its name, so a renamed nightly would silently never be retried.
+    nightly = yaml.safe_load((WORKFLOWS / "nightly.yml").read_text(encoding="utf-8"))
+    retry = yaml.safe_load((WORKFLOWS / "nightly-retry.yml").read_text(encoding="utf-8"))
+    on = retry[True]  # YAML 1.1 reads the key `on` as true
+    assert on == {"workflow_run": {"workflows": [nightly["name"]], "types": ["completed"]}}
+    assert retry["permissions"] == {"actions": "write"}
+    job = retry["jobs"]["rerun"]
+    # Only failed first attempts: a second attempt is never re-run.
+    assert job["if"] == (
+        "github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1"
+    )
+    run = job["steps"][-1]["run"]
+    assert "scripts/rerun_unstarted_jobs.py" in run and "--dry-run" not in run
+    assert (ROOT / "scripts" / "rerun_unstarted_jobs.py").is_file()
