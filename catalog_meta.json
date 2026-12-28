@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-21T13:51:57+00:00",
+  "created_utc": "2026-12-28T14:34:25+00:00",
   "exostab_version": "1.1.2.dev0",
   "settings": {
     "orbits": 10000.0,
@@ -9,7 +9,7 @@
     "jobs": null
   },
   "data_source": "archive",
-  "data_retrieved_utc": "2026-12-21T12:00:25+00:00",
+  "data_retrieved_utc": "2026-12-28T13:25:42+00:00",
   "data_note": null,
   "n_systems": 1085,
   "columns": [
